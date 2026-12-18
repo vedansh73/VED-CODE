@@ -1,0 +1,355 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vedansh Code Studio</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+ background:#1e1e1e;
+ color:#ddd;
+ font-family:Arial,sans-serif;
+ height:100vh;
+ overflow:hidden;
+}
+
+header{
+ height:55px;
+ background:#181818;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 15px;
+ border-bottom:1px solid #333;
+}
+
+.logo{color:#4fc1ff;font-size:19px;font-weight:bold}
+
+button{
+ background:#333;
+ color:white;
+ border:0;
+ padding:9px 15px;
+ border-radius:5px;
+ cursor:pointer;
+ margin-left:5px;
+}
+
+button:hover{background:#505050}
+.run{background:#16834b}
+.run:hover{background:#20a362}
+
+.workspace{
+ display:flex;
+ height:calc(100vh - 85px);
+}
+
+.sidebar{
+ width:55px;
+ background:#181818;
+ border-right:1px solid #333;
+ text-align:center;
+ padding-top:20px;
+ font-size:22px;
+}
+
+.sidebar div{padding:15px 0;cursor:pointer}
+
+.main{
+ display:flex;
+ flex:1;
+ min-width:0;
+ flex-direction:column;
+}
+
+.tabs{
+ height:40px;
+ display:flex;
+ background:#252526;
+ border-bottom:1px solid #333;
+}
+
+.tab{
+ padding:12px 20px;
+ cursor:pointer;
+ font-size:13px;
+ border-right:1px solid #333;
+}
+
+.tab.active{
+ background:#1e1e1e;
+ border-top:2px solid #007acc;
+}
+
+.content{
+ display:flex;
+ flex:1;
+ min-height:0;
+}
+
+.editor-area{
+ flex:1;
+ min-width:0;
+ position:relative;
+}
+
+#editor{width:100%;height:100%}
+
+.preview{
+ flex:1;
+ min-width:0;
+ display:flex;
+ flex-direction:column;
+ border-left:2px solid #333;
+}
+
+.preview-title{
+ background:#252526;
+ padding:12px;
+ font-size:13px;
+}
+
+iframe{
+ flex:1;
+ width:100%;
+ background:white;
+ border:0;
+}
+
+footer{
+ height:30px;
+ background:#007acc;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 12px;
+ font-size:12px;
+}
+
+@media(max-width:700px){
+ .sidebar{display:none}
+ .content{flex-direction:column}
+ .editor-area{height:50%;flex:none}
+ .preview{height:50%;flex:none;border-left:0;border-top:2px solid #333}
+ header{padding:0 7px}
+ .logo{font-size:14px}
+ button{padding:7px;font-size:11px}
+ .tab{padding:12px 10px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">⚡ Vedansh Code Studio</div>
+ <div>
+  <button onclick="saveCode()">Save</button>
+  <button onclick="downloadCode()">Download</button>
+  <button class="run" onclick="runCode()">▶ Run</button>
+ </div>
+</header>
+
+<div class="workspace">
+
+ <div class="sidebar">
+  <div title="Explorer">📁</div>
+  <div title="Search">🔍</div>
+  <div title="Settings">⚙️</div>
+ </div>
+
+ <div class="main">
+
+  <div class="tabs">
+   <div class="tab active" onclick="changeTab('html',this)">index.html</div>
+   <div class="tab" onclick="changeTab('css',this)">style.css</div>
+   <div class="tab" onclick="changeTab('javascript',this)">script.js</div>
+  </div>
+
+  <div class="content">
+
+   <div class="editor-area">
+    <div id="editor"></div>
+   </div>
+
+   <div class="preview">
+    <div class="preview-title">
+     🌐 LIVE PREVIEW
+     <button onclick="runCode()">Refresh</button>
+     <button onclick="fullscreen()">⛶</button>
+    </div>
+    <iframe id="preview" sandbox="allow-scripts allow-forms"></iframe>
+   </div>
+
+  </div>
+ </div>
+</div>
+
+<footer>
+ <span>● Ready | Vedansh Code Studio</span>
+ <span>HTML / CSS / JS</span>
+</footer>
+
+<script>
+let editor;
+let current="html";
+
+const files={
+ html:`<!DOCTYPE html>
+<html>
+<head>
+<title>My Website</title>
+</head>
+<body>
+<h1>Hello World!</h1>
+<p>Welcome to Vedansh Code Studio.</p>
+<button onclick="alert('Hello!')">Click Me</button>
+</body>
+</html>`,
+
+ css:`body {
+  background: #111;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+  padding: 50px;
+}
+
+h1 {
+ color: #00aaff;
+}`,
+
+ javascript:`console.log("Welcome to Vedansh Code Studio");`
+};
+
+require.config({
+ paths:{
+  vs:"https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs"
+ }
+});
+
+require(["vs/editor/editor.main"],function(){
+
+ editor=monaco.editor.create(
+  document.getElementById("editor"),{
+   value:files.html,
+   language:"html",
+   theme:"vs-dark",
+   automaticLayout:true,
+   fontSize:14,
+   minimap:{enabled:true},
+   wordWrap:"on",
+   tabSize:2
+  }
+ );
+
+ runCode();
+});
+
+function changeTab(type,element){
+
+ if(!editor)return;
+
+ files[current]=editor.getValue();
+ current=type;
+
+ document.querySelectorAll(".tab").forEach(t=>
+  t.classList.remove("active")
+ );
+
+ element.classList.add("active");
+
+ const languages={
+  html:"html",
+  css:"css",
+  javascript:"javascript"
+ };
+
+ editor.setValue(files[type]);
+ monaco.editor.setModelLanguage(
+  editor.getModel(),languages[type]
+ );
+}
+
+function runCode(){
+
+ if(!editor)return;
+
+ files[current]=editor.getValue();
+
+ const html=files.html;
+ const css="<style>"+files.css+"</style>";
+ const js="<script>"+files.javascript+"<\/script>";
+
+ const preview=document.getElementById("preview");
+
+ preview.srcdoc=html.replace(
+  /<\/body>/i,
+  css+js+"</body>"
+ );
+}
+
+function saveCode(){
+
+ if(!editor)return;
+
+ files[current]=editor.getValue();
+
+ localStorage.setItem(
+  "vedansh-studio-files",
+  JSON.stringify(files)
+ );
+
+ alert("Project saved successfully!");
+}
+
+function downloadCode(){
+
+ if(!editor)return;
+
+ files[current]=editor.getValue();
+
+ const blob=new Blob([
+  files.html.replace("</head>",
+   "<style>"+files.css+"</style></head>"
+  ).replace("</body>",
+   "<script>"+files.javascript+"<\/script></body>"
+  )
+ ],{type:"text/html"});
+
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(blob);
+ link.download="index.html";
+ link.click();
+
+ URL.revokeObjectURL(link.href);
+}
+
+function fullscreen(){
+ const frame=document.getElementById("preview");
+
+ if(frame.requestFullscreen){
+  frame.requestFullscreen();
+ }
+}
+
+// Load previously saved project
+try{
+ const saved=JSON.parse(
+  localStorage.getItem("vedansh-studio-files")
+ );
+
+ if(saved){
+  Object.assign(files,saved);
+ }
+}catch(e){}
+</script>
+
+</body>
+</html>
